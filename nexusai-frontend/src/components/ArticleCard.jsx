@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ExternalLink, ShieldAlert, Heart, Bookmark, MessageCircle, PanelRightOpen } from 'lucide-react';
+import { ExternalLink, ShieldAlert, Heart, Bookmark, MessageCircle, PanelRightOpen, Volume2, Square } from 'lucide-react';
 import api from '../api/axios';
 import toast from 'react-hot-toast';
 import CommentSection from './CommentSection';
 import useReader from '../hooks/useReader';
 import useLibrary from '../hooks/useLibrary';
+import useSpeech from '../hooks/useSpeech';
 import { TranslateMenu, ListenShare } from './DrawerTools';
 
 const BADGE = {
@@ -23,6 +24,7 @@ function timeAgo(dateStr) {
 export default function ArticleCard({ article, featured, onSaveChange, index = 0, siblings }) {
   const reader = useReader();
   const { readIds } = useLibrary();
+  const { speaking, stop, speakBrowser } = useSpeech();
   const {
     _id, title, summary, description, source, publishedAt, category, sentiment, url,
     biasLevel, factCheckNote,
@@ -46,6 +48,14 @@ export default function ArticleCard({ article, featured, onSaveChange, index = 0
   const [showComments, setShowComments] = useState(false);
 
   const [translated, setTranslated] = useState(null); // { lang, native, tag, cloud, rtl, text }
+
+  // Speaker icon: reads the headline and summary aloud in English (the default language).
+  // Translations have their own Listen button inside the translation box below.
+  function toggleSpeak() {
+    if (speaking) { stop(); return; }
+    const text = `${title}. ${summary || description || ''}`;
+    if (!speakBrowser(text, 'en-US')) toast.error('Audio is not supported in this browser.');
+  }
 
   async function toggleLike() {
     if (!_id || liking) return;
@@ -152,6 +162,12 @@ export default function ArticleCard({ article, featured, onSaveChange, index = 0
           <button className={`act${saved ? ' on-green' : ''}`} onClick={toggleSave} disabled={saving || !_id}
             aria-pressed={saved} aria-label={saved ? 'Remove from saved' : 'Save article'} title={saved ? 'Remove from saved' : 'Save article'}>
             <Bookmark key={savePop} size={14} fill={saved ? 'currentColor' : 'none'} className={savePop ? 'pop' : ''} /> {saveCount || ''}
+          </button>
+
+          <button className={`act${speaking ? ' on-green' : ''}`} onClick={toggleSpeak}
+            aria-pressed={speaking} aria-label={speaking ? 'Stop listening' : 'Listen to this article'}
+            title={speaking ? 'Stop listening' : 'Listen (English)'}>
+            {speaking ? <Square size={14} /> : <Volume2 size={14} />}
           </button>
 
           <button className="act" onClick={() => reader.open(article, siblings)} aria-label="Open in reader" title="Open in reader">
